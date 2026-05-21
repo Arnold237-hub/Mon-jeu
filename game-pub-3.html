@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catch The Star 🌟</title>
+<link href="https://fonts.googleapis.com/css2?family=Boogaloo&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a1a;
+    --card: #12122a;
+    --accent: #f7c948;
+    --accent2: #ff6b6b;
+    --accent3: #6bffb8;
+    --text: #ffffff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 20% 50%, #1a1a4a 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, #2a1a3a 0%, transparent 50%);
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: min(400px, 95vw);
+    text-align: center;
+  }
+
+  h1 {
+    font-family: 'Boogaloo', cursive;
+    font-size: 2.8rem;
+    color: var(--accent);
+    text-shadow: 0 0 30px #f7c94888;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    font-size: 0.85rem;
+    color: #aaa;
+    margin-bottom: 20px;
+  }
+
+  /* HUD */
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 10px 18px;
+    margin-bottom: 14px;
+    border: 1px solid #ffffff10;
+  }
+
+  .hud-item { text-align: center; }
+  .hud-label { font-size: 0.7rem; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+  .hud-value { font-size: 1.5rem; font-weight: 900; color: var(--accent); }
+
+  /* Canvas */
+  #gameCanvas {
+    background: #0d0d2b;
+    border-radius: 20px;
+    border: 2px solid #ffffff15;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+    box-shadow: 0 0 40px #f7c94820;
+    width: 100%;
+    height: 340px;
+  }
+
+  /* Boutons */
+  .btn {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 14px 36px;
+    border-radius: 50px;
+    border: none;
+    font-family: 'Boogaloo', cursive;
+    font-size: 1.3rem;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    letter-spacing: 1px;
+  }
+
+  .btn:active { transform: scale(0.96); }
+
+  .btn-play {
+    background: linear-gradient(135deg, var(--accent), #ff9f43);
+    color: #1a1000;
+    box-shadow: 0 6px 24px #f7c94840;
+  }
+
+  .btn-play:hover { transform: translateY(-2px); box-shadow: 0 10px 30px #f7c94860; }
+
+  /* Publicité */
+  .ad-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000000cc;
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .ad-overlay.active { display: flex; }
+
+  .ad-box {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 28px 24px;
+    width: min(360px, 92vw);
+    border: 1px solid #ffffff15;
+    position: relative;
+    text-align: center;
+    box-shadow: 0 20px 60px #00000080;
+  }
+
+  .ad-tag {
+    position: absolute;
+    top: 14px;
+    left: 18px;
+    font-size: 0.65rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    background: #ffffff10;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  .ad-close-timer {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    font-size: 0.8rem;
+    color: #aaa;
+    font-weight: 700;
+  }
+
+  .ad-logo {
+    font-size: 3rem;
+    margin: 10px 0 6px;
+  }
+
+  .ad-title {
+    font-family: 'Boogaloo', cursive;
+    font-size: 1.5rem;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .ad-desc {
+    font-size: 0.85rem;
+    color: #aaa;
+    margin-bottom: 18px;
+    line-height: 1.5;
+  }
+
+  .ad-cta {
+    display: block;
+    background: linear-gradient(135deg, #6bffb8, #43e97b);
+    color: #003320;
+    border: none;
+    border-radius: 40px;
+    padding: 12px 30px;
+    font-family: 'Boogaloo', cursive;
+    font-size: 1.1rem;
+    cursor: pointer;
+    width: 100%;
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+
+  .ad-skip {
+    font-size: 0.8rem;
+    color: #666;
+    cursor: default;
+    transition: color 0.3s;
+  }
+
+  .ad-skip.active { color: #aaa; cursor: pointer; }
+
+  /* Score panel */
+  .score-panel {
+    margin-top: 14px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 12px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #ffffff08;
+    font-size: 0.85rem;
+    color: #aaa;
+  }
+
+  .earn-badge {
+    background: #f7c94820;
+    color: var(--accent);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.8rem;
+  }
+
+  /* Game over */
+  .gameover {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000000aa;
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(3px);
+  }
+
+  .gameover.active { display: flex; }
+
+  .gameover-box {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 32px 28px;
+    text-align: center;
+    width: min(340px, 90vw);
+    border: 1px solid #ffffff15;
+  }
+
+  .gameover-title {
+    font-family: 'Boogaloo', cursive;
+    font-size: 2.2rem;
+    color: var(--accent2);
+    margin-bottom: 6px;
+  }
+
+  .gameover-score {
+    font-size: 1rem;
+    color: #aaa;
+    margin-bottom: 6px;
+  }
+
+  .gameover-best {
+    font-family: 'Boogaloo', cursive;
+    font-size: 1.4rem;
+    color: var(--accent3);
+    margin-bottom: 20px;
+  }
+
+  /* Particules */
+  .particle {
+    position: fixed;
+    pointer-events: none;
+    font-size: 1.2rem;
+    z-index: 200;
+    animation: floatUp 0.8s ease-out forwards;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-80px) scale(0.5); }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>⭐ StarCatch</h1>
+  <p class="subtitle">Attrape les étoiles • Évite les bombes</p>
+
+  <div class="hud">
+    <div class="hud-item">
+      <div class="hud-label">Score</div>
+      <div class="hud-value" id="scoreDisplay">0</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">Vies</div>
+      <div class="hud-value" id="livesDisplay">❤️❤️❤️</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">Niveau</div>
+      <div class="hud-value" id="levelDisplay">1</div>
+    </div>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <button class="btn btn-play" id="startBtn" onclick="startGame()">▶ JOUER</button>
+
+  <div class="score-panel">
+    <span>🏆 Meilleur : <strong id="bestScore">0</strong></span>
+    <span class="earn-badge" id="earnBadge">💰 0 pts gagnés</span>
+  </div>
+</div>
+
+<!-- Publicité -->
+<div class="ad-overlay" id="adOverlay">
+  <div class="ad-box">
+    <span class="ad-tag">📢 Publicité</span>
+    <div class="ad-close-timer" id="adTimer">5s</div>
+    <div class="ad-logo" id="adLogo">🛍️</div>
+    <div class="ad-title" id="adTitle">Super Promo !</div>
+    <div class="ad-desc" id="adDesc">Découvrez nos offres exclusives du moment !</div>
+    <button class="ad-cta" id="adCta">En savoir plus →</button>
+    <div class="ad-skip" id="adSkip">Patienter <span id="skipCount">5</span>s...</div>
+  </div>
+</div>
+
+<!-- Game Over -->
+<div class="gameover" id="gameoverPanel">
+  <div class="gameover-box">
+    <div class="gameover-title">💥 Game Over</div>
+    <div class="gameover-score">Score : <strong id="finalScore">0</strong></div>
+    <div class="gameover-best" id="newBest"></div>
+    <button class="btn btn-play" onclick="showAd('gameover')">🔄 Rejouer</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Resize canvas
+function resizeCanvas() {
+  canvas.width = canvas.offsetWidth;
+  canvas.height = canvas.offsetHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+// État du jeu
+let score = 0, lives = 3, level = 1, bestScore = 0, totalEarned = 0;
+let objects = [], animId = null, running = false;
+let spawnTimer = 0, spawnInterval = 90;
+let adCount = 0;
+
+const ADS = [
+  { logo: '📱', title: 'NovaTech Phone', desc: 'Le smartphone le plus puissant de 2026 est arrivé. Livraison gratuite !', cta: 'Découvrir' },
+  { logo: '🎮', title: 'GameZone Pro', desc: 'Accès illimité à 500+ jeux premium. Essai gratuit 7 jours !', cta: 'Essayer gratis' },
+  { logo: '👟', title: 'UrbanStep', desc: 'Sneakers édition limitée — -30% ce week-end seulement.', cta: 'Acheter maintenant' },
+  { logo: '🍕', title: 'FoodRush', desc: 'Livraison en 20 min. Ton repas préféré à portée de clic.', cta: 'Commander' },
+  { logo: '📚', title: 'LearnFast', desc: 'Apprends Python, design ou marketing. +200 cours en ligne.', cta: 'S\'inscrire' },
+];
+
+function startGame() {
+  document.getElementById('startBtn').style.display = 'none';
+  document.getElementById('gameoverPanel').classList.remove('active');
+  score = 0; lives = 3; level = 1; objects = []; spawnTimer = 0; spawnInterval = 90;
+  updateHUD();
+  running = true;
+  if (animId) cancelAnimationFrame(animId);
+  loop();
+}
+
+function loop() {
+  if (!running) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  spawnTimer++;
+  if (spawnTimer >= spawnInterval) {
+    spawnObject();
+    spawnTimer = 0;
+    spawnInterval = Math.max(30, 90 - level * 8);
+  }
+
+  objects.forEach(o => {
+    o.y += o.speed;
+    drawObject(o);
+  });
+
+  // Objets qui tombent
+  objects = objects.filter(o => {
+    if (o.y > canvas.height + 30) {
+      if (o.type === 'star') { loseLife(); }
+      return false;
+    }
+    return true;
+  });
+
+  // Niveau
+  level = Math.floor(score / 10) + 1;
+  updateHUD();
+
+  animId = requestAnimationFrame(loop);
+}
+
+function spawnObject() {
+  const isBomb = Math.random() < 0.28 + level * 0.03;
+  const x = 30 + Math.random() * (canvas.width - 60);
+  objects.push({
+    x, y: -20,
+    type: isBomb ? 'bomb' : 'star',
+    speed: 1.5 + Math.random() * 1.5 + level * 0.3,
+    size: isBomb ? 22 : 20,
+    wobble: Math.random() * Math.PI * 2,
+  });
+}
+
+function drawObject(o) {
+  o.wobble += 0.05;
+  const wx = o.x + Math.sin(o.wobble) * 3;
+  ctx.font = `${o.size * 2}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // Glow
+  ctx.shadowColor = o.type === 'star' ? '#f7c948' : '#ff4444';
+  ctx.shadowBlur = 18;
+  ctx.fillText(o.type === 'star' ? '⭐' : '💣', wx, o.y);
+  ctx.shadowBlur = 0;
+}
+
+function loseLife() {
+  lives--;
+  if (lives <= 0) {
+    running = false;
+    gameOver();
+  }
+  updateHUD();
+}
+
+function updateHUD() {
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('livesDisplay').textContent = '❤️'.repeat(Math.max(0, lives));
+  document.getElementById('levelDisplay').textContent = level;
+  document.getElementById('bestScore').textContent = bestScore;
+  document.getElementById('earnBadge').textContent = `💰 ${totalEarned} pts`;
+}
+
+function gameOver() {
+  cancelAnimationFrame(animId);
+  if (score > bestScore) bestScore = score;
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('newBest').textContent = score >= bestScore ? '🏆 Nouveau record !' : '';
+  document.getElementById('gameoverPanel').classList.add('active');
+  updateHUD();
+}
+
+// Clic / tap
+function handleClick(e) {
+  if (!running) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const cx = (e.clientX - rect.left) * scaleX;
+  const cy = (e.clientY - rect.top) * scaleY;
+
+  objects = objects.filter(o => {
+    const d = Math.hypot(o.x - cx, o.y - cy);
+    if (d < o.size * 1.5) {
+      if (o.type === 'star') {
+        score++;
+        totalEarned++;
+        spawnParticle(e.clientX, e.clientY, '⭐ +1');
+        adCount++;
+        if (adCount % 8 === 0) { running = false; showAd('ingame'); }
+      } else {
+        loseLife();
+        spawnParticle(e.clientX, e.clientY, '💥');
+      }
+      return false;
+    }
+    return true;
+  });
+  updateHUD();
+}
+
+canvas.addEventListener('click', handleClick);
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  handleClick({ clientX: t.clientX, clientY: t.clientY });
+}, { passive: false });
+
+// Particules
+function spawnParticle(x, y, text) {
+  const el = document.createElement('div');
+  el.className = 'particle';
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+// Pub
+let adResolve = null;
+function showAd(context) {
+  adCount = 0;
+  const ad = ADS[Math.floor(Math.random() * ADS.length)];
+  document.getElementById('adLogo').textContent = ad.logo;
+  document.getElementById('adTitle').textContent = ad.title;
+  document.getElementById('adDesc').textContent = ad.desc;
+  document.getElementById('adCta').textContent = ad.cta + ' →';
+  document.getElementById('adOverlay').classList.add('active');
+
+  let t = 5;
+  const skip = document.getElementById('adSkip');
+  const timer = document.getElementById('adTimer');
+  skip.className = 'ad-skip';
+  skip.innerHTML = `Patienter <span id="skipCount">${t}</span>s...`;
+  timer.textContent = t + 's';
+
+  const iv = setInterval(() => {
+    t--;
+    const sc = document.getElementById('skipCount');
+    if (sc) sc.textContent = t;
+    timer.textContent = t + 's';
+    if (t <= 0) {
+      clearInterval(iv);
+      skip.className = 'ad-skip active';
+      skip.textContent = '✕ Fermer la pub';
+      timer.textContent = '';
+      skip.onclick = closeAd.bind(null, context);
+    }
+  }, 1000);
+
+  document.getElementById('adCta').onclick = () => {
+    clearInterval(iv);
+    closeAd(context);
+  };
+}
+
+function closeAd(context) {
+  document.getElementById('adOverlay').classList.remove('active');
+  if (context === 'ingame') { running = true; loop(); }
+  else if (context === 'gameover') { startGame(); }
+}
+
+// Dessin initial
+ctx.fillStyle = '#ffffff10';
+ctx.font = '1rem Nunito';
+ctx.textAlign = 'center';
+ctx.fillText('Appuie sur JOUER pour commencer !', canvas.width / 2, canvas.height / 2);
+</script>
+</body>
+</html>
